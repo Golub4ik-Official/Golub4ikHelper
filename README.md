@@ -131,10 +131,29 @@ Golub4ikHelper/
 
 ---
 
-## 👤 Автор
+## 💬 Обратная связь и поддержка
 
-- **Разработчик:** **Golub4ik**
-- **GitHub:** [@Golub4ik-Official](https://github.com/Golub4ik-Official)
+Если вы обнаружили баг, неточность в статьях или у вас есть предложение по добавлению нового сервера/функционала:
+- Создайте [Issue в репозитории](https://github.com/Golub4ik-Official/Golub4ikHelper/issues);
+- Автор: **Golub4ik** ([@Golub4ik-Official](https://github.com/Golub4ik-Official)).
+
+---
+
+## 🏷️ Теги и ключевые слова / Keywords
+
+<details>
+<summary><b>🔍 Показать ключевые слова для поиска</b></summary>
+
+### 🏷️ Ключевые слова (RU)
+> Laws MEMO, Majestic RP, GTA 5 AltV, alt:V, памятка для госника, памятка для админа, памятка для администратора, помощник администратора, правила Majestic RP, законы Majestic RP, уголовный кодекс, административный кодекс, дорожный кодекс, процессуальный кодекс, наказания, трактовка статьи.
+
+### 🏷️ Keywords (EN)
+> laws memo, majestic rp, gta 5, gta v, altv, roleplay, rules, laws, criminal code, administrative code, traffic code, procedure code, memo, cheatsheet, admin tools, helper tools.
+
+### 🔤 Транслит (если ищут латиницей)
+> pamyatka dlya gosnika, pamyatka dlya admina, pamyatka dlya helpera, pravila majestic rp, zakony majestic rp, kodeks majestic rp, nakazaniya majestic rp, laws memo majestic rp.
+
+</details>
 
 ---
 
