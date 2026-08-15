@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Golub4ikHelper.Tests/Golub4ikHelper.Tests.csproj" />
+  <Project Path="Golub4ikHelper/Golub4ikHelper.csproj" />
+</Solution>

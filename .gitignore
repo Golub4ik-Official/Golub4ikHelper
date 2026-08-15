@@ -1,0 +1,28 @@
+## Visual Studio / .NET Build Artifacts
+bin/
+obj/
+*.user
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+
+## User Settings & Logs
+settings.json
+crash.log
+client_secret*.json
+*.log
+
+## Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+
+## Temporary dumps
+debug_*.txt
+*.tmp
+*.zip
+

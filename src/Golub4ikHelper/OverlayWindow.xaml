@@ -1,0 +1,483 @@
+<Window x:Class="Golub4ikHelper.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:models="clr-namespace:Golub4ikHelper.Models"
+        xmlns:converters="clr-namespace:Golub4ikHelper.Converters"
+        mc:Ignorable="d"
+        Title="Памятка для государственных служащих — Оверлей"
+        Icon="app_icon.png"
+        Height="700" Width="960"
+        MinHeight="400" MinWidth="600"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Effect>
+        <DropShadowEffect Color="#000000" BlurRadius="25" ShadowDepth="4" Opacity="0.75"/>
+    </Window.Effect>
+
+    <!-- Main Window Container with 8-direction resize borders -->
+    <Grid Margin="12">
+        <Border x:Name="RootBorder" 
+                Background="#EE14161F" 
+                BorderBrush="#3D4566" 
+                BorderThickness="1.5" 
+                CornerRadius="14">
+            
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/> <!-- 0: Header & Tabs -->
+                    <RowDefinition Height="Auto"/> <!-- 1: Subcategory Filters -->
+                    <RowDefinition Height="Auto"/> <!-- 2: Search Input -->
+                    <RowDefinition Height="*"/>    <!-- 3: Main Content (Articles / AI) -->
+                    <RowDefinition Height="Auto"/> <!-- 4: Status Footer -->
+                </Grid.RowDefinitions>
+
+                <!-- ROW 0: Drag Header & Top Tabs -->
+                <Border Grid.Row="0" 
+                        Background="#1A1D27" 
+                        CornerRadius="13,13,0,0" 
+                        BorderBrush="#292E40" 
+                        BorderThickness="0,0,0,1" 
+                        Padding="14,10"
+                        MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- App Title & Server Badge -->
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="🛡️" FontSize="18" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="Памятка госслужащего" FontWeight="Bold" FontSize="15" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                            <Border Background="#252A3C" BorderBrush="{StaticResource AccentLightBrush}" BorderThickness="1" CornerRadius="6" Margin="10,0,0,0" Padding="6,2" VerticalAlignment="Center">
+                                <TextBlock x:Name="ServerBadgeText" Text="Memphis" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentLightBrush}"/>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Top Section Switcher Tabs -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border Background="#12131A" CornerRadius="9" Padding="3" BorderBrush="#252A3C" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="TabLaws" Content="⚖️ Законодательная база" Style="{StaticResource SectionTabButton}" IsChecked="True" Checked="SectionTab_Changed"/>
+                                    <RadioButton x:Name="TabRules" Content="📜 Правила" Style="{StaticResource SectionTabButton}" Checked="SectionTab_Changed"/>
+                                    <RadioButton x:Name="TabAi" Content="🤖 ИИ-Ассистент" Style="{StaticResource SectionTabButton}" Checked="SectionTab_Changed"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Header Action Buttons -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- Hotkey Hint Badge -->
+                            <Border Background="#212534" CornerRadius="6" Padding="8,4" Margin="0,0,8,0" ToolTip="Горячая клавиша скрытия/открытия">
+                                <TextBlock x:Name="HotkeyHintText" Text="F2" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                            </Border>
+
+                            <!-- Open Settings Button -->
+                            <Button Content="⚙️" Style="{StaticResource OutlineButton}" Padding="8,4" Margin="0,0,6,0" ToolTip="Открыть главное меню и настройки" Click="OpenSettings_Click"/>
+
+                            <!-- Close / Hide Overlay Button -->
+                            <Button Content="✕" Style="{StaticResource OutlineButton}" Padding="8,4" FontWeight="Bold" Foreground="#F87171" ToolTip="Скрыть оверлей (или нажмите хоткей)" Click="CloseOverlay_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- ROW 1: Subcategory Filters Ribbon -->
+                <Border Grid.Row="1" x:Name="SubcategoriesRibbon" Background="#161822" Padding="14,8" BorderBrush="#222636" BorderThickness="0,0,0,1">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="SubcategoriesPanel" Orientation="Horizontal"/>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- ROW 2: Search Input Bar -->
+                <Border Grid.Row="2" x:Name="SearchBarContainer" Padding="14,10" Background="#161822">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Search Box with Clear Button inside -->
+                        <Grid Grid.Column="0">
+                            <TextBox x:Name="SearchTextBox" 
+                                     Style="{StaticResource SearchTextBox}"
+                                     Padding="38,8,32,8"
+                                     TextChanged="SearchTextBox_TextChanged"
+                                     KeyDown="SearchTextBox_KeyDown"/>
+                            
+                            <!-- Search Icon -->
+                            <TextBlock Text="🔍" FontSize="14" Foreground="{StaticResource TextMutedBrush}" 
+                                       HorizontalAlignment="Left" VerticalAlignment="Center" 
+                                       Margin="12,0,0,0" IsHitTestVisible="False"/>
+
+                            <!-- Placeholder Text -->
+                            <TextBlock x:Name="SearchPlaceholder" 
+                                       Text="Поиск: номер статьи (12.8, 5.8), оружие, взятка или опечатка раскладки (jhe;bt, er)..." 
+                                       FontSize="13" Foreground="{StaticResource TextMutedBrush}" 
+                                       HorizontalAlignment="Left" VerticalAlignment="Center" 
+                                       Margin="38,0,0,0" IsHitTestVisible="False"/>
+
+                            <!-- Clear Button -->
+                            <Button x:Name="ClearSearchButton" 
+                                    Content="✖" 
+                                    HorizontalAlignment="Right" VerticalAlignment="Center" 
+                                    Margin="0,0,8,0" Width="20" Height="20" 
+                                    Padding="0" Background="Transparent" BorderThickness="0" 
+                                    Foreground="{StaticResource TextMutedBrush}" Cursor="Hand"
+                                    Visibility="Collapsed"
+                                    Click="ClearSearch_Click"/>
+                        </Grid>
+
+                        <!-- Results Count Label -->
+                        <TextBlock x:Name="ResultsCountText" Grid.Column="1" 
+                                   Text="Всего: 0" 
+                                   VerticalAlignment="Center" Margin="12,0,0,0" 
+                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    </Grid>
+                </Border>
+
+                <!-- ROW 3: Main View (Articles List vs AI Assistant) -->
+                <Grid Grid.Row="3">
+                    
+                    <!-- VIEW 1: Articles Search & Browse View -->
+                    <Grid x:Name="ArticlesViewGrid" Visibility="Visible">
+                        <ListView x:Name="ArticlesListView" 
+                                  Background="Transparent" 
+                                  BorderThickness="0" 
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                  VirtualizingPanel.IsVirtualizing="True"
+                                  VirtualizingPanel.VirtualizationMode="Recycling"
+                                  VirtualizingPanel.ScrollUnit="Pixel"
+                                  Padding="10,6">
+                            
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Padding" Value="0,0,0,10"/>
+                                    <Setter Property="Background" Value="Transparent"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListViewItem">
+                                                <ContentPresenter/>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListView.ItemContainerStyle>
+
+                            <ListView.ItemTemplate>
+                                <DataTemplate DataType="{x:Type models:Article}">
+                                    <!-- Article Card Block -->
+                                    <Border Background="{StaticResource SurfaceBrush}" 
+                                            BorderBrush="{StaticResource SurfaceBorderBrush}" 
+                                            BorderThickness="1" 
+                                            CornerRadius="10" 
+                                            Padding="14,12">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/> <!-- 0: Header & Badges -->
+                                                <RowDefinition Height="Auto"/> <!-- 1: Breadcrumb -->
+                                                <RowDefinition Height="Auto"/> <!-- 2: Subblocks / Points -->
+                                                <RowDefinition Height="Auto"/> <!-- 3: Sanctions / Punishments -->
+                                                <RowDefinition Height="Auto"/> <!-- 4: Notes -->
+                                                <RowDefinition Height="Auto"/> <!-- 5: Explanations -->
+                                                <RowDefinition Height="Auto"/> <!-- 6: Exceptions -->
+                                            </Grid.RowDefinitions>
+
+                                            <!-- 0: Header: Subcategory Pill + Article Number + Title + Copy Button -->
+                                            <Grid Grid.Row="0" Margin="0,0,0,6">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Subcategory Pill (e.g. УК, ПК, ОПП) -->
+                                                <Border Grid.Column="0" Background="#262A3B" BorderBrush="{StaticResource AccentLightBrush}" BorderThickness="1" CornerRadius="5" Padding="7,2" Margin="0,0,8,0" VerticalAlignment="Top">
+                                                    <TextBlock Text="{Binding Subcategory}" FontWeight="Bold" FontSize="11" Foreground="{StaticResource AccentLightBrush}"/>
+                                                </Border>
+
+                                                <!-- Article Number (e.g. Статья 12.8 / 1.1.2) -->
+                                                <TextBlock Grid.Column="1" FontWeight="Bold" FontSize="14" Foreground="White" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                           converters:HighlightHelper.SourceText="{Binding Number}"
+                                                           converters:HighlightHelper.HighlightQuery="{Binding SearchQuery, RelativeSource={RelativeSource AncestorType=Window}}"/>
+
+                                                <!-- Title -->
+                                                <TextBlock Grid.Column="2" FontWeight="SemiBold" FontSize="13.5" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                                           converters:HighlightHelper.SourceText="{Binding Title}"
+                                                           converters:HighlightHelper.HighlightQuery="{Binding SearchQuery, RelativeSource={RelativeSource AncestorType=Window}}"/>
+
+                                                <!-- Quick Copy Action Button -->
+                                                <Button Grid.Column="3" 
+                                                        Content="📋 Копировать" 
+                                                        Style="{StaticResource OutlineButton}" 
+                                                        FontSize="11" Padding="8,3" 
+                                                        VerticalAlignment="Top" Margin="8,0,0,0"
+                                                        Tag="{Binding}" 
+                                                        Click="CopyArticle_Click"/>
+                                            </Grid>
+
+                                            <!-- 1: Breadcrumb Section / Chapter -->
+                                            <TextBlock Grid.Row="1" 
+                                                       Text="{Binding Breadcrumb}" 
+                                                       FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" 
+                                                       Margin="0,0,0,8" 
+                                                       Visibility="{Binding HasSectionOrChapter, Converter={StaticResource BoolToVis}}"/>
+
+                                            <!-- 2: Subblocks (Points and Parts: ч. 1, 1.1, а), б)) with nested punishments -->
+                                            <ItemsControl Grid.Row="2" ItemsSource="{Binding Subblocks}" Margin="0,2,0,4">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="#171922" BorderBrush="#252938" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,3,0,5">
+                                                            <StackPanel>
+                                                                <!-- Part Header and Content + Part Copy Button -->
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="Auto"/>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="Auto"/>
+                                                                    </Grid.ColumnDefinitions>
+
+                                                                    <TextBlock Grid.Column="0" Text="{Binding Prefix}" FontWeight="Bold" FontSize="12.5" Foreground="{StaticResource AccentLightBrush}" Margin="0,0,8,0" Visibility="{Binding Prefix, Converter={StaticResource NullOrEmptyToVis}}"/>
+                                                                    <TextBlock Grid.Column="1" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" LineHeight="18"
+                                                                               converters:HighlightHelper.SourceText="{Binding Content}"
+                                                                               converters:HighlightHelper.HighlightQuery="{Binding SearchQuery, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                                    <Button Grid.Column="2" 
+                                                                            Content="📋" 
+                                                                            ToolTip="Скопировать эту часть" 
+                                                                            Style="{StaticResource OutlineButton}" 
+                                                                            FontSize="10" Padding="6,2,6,2" 
+                                                                            Margin="6,0,0,0" VerticalAlignment="Top" 
+                                                                            Tag="{Binding}" 
+                                                                            Click="CopySubblock_Click"/>
+                                                                </Grid>
+
+                                                                <!-- Nested Part Sanctions / Punishments -->
+                                                                <ItemsControl ItemsSource="{Binding Sanctions}" Visibility="{Binding HasSanctions, Converter={StaticResource BoolToVis}}" Margin="0,6,0,2">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate>
+                                                                            <Border Background="{StaticResource SanctionBgBrush}" BorderBrush="{StaticResource SanctionBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="8,4" Margin="0,2,0,2">
+                                                                                <StackPanel Orientation="Horizontal">
+                                                                                    <TextBlock Text="⛔ Наказание: " FontWeight="Bold" FontSize="11.5" Foreground="{StaticResource SanctionTextBrush}"/>
+                                                                                    <TextBlock FontWeight="SemiBold" FontSize="11.5" Foreground="{StaticResource SanctionTextBrush}" TextWrapping="Wrap"
+                                                                                               converters:HighlightHelper.SourceText="{Binding}"
+                                                                                               converters:HighlightHelper.HighlightQuery="{Binding SearchQuery, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                                                </StackPanel>
+                                                                            </Border>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+
+                                                                <!-- Nested Part Notes -->
+                                                                <ItemsControl ItemsSource="{Binding Notes}" Visibility="{Binding HasNotes, Converter={StaticResource BoolToVis}}" Margin="0,4,0,2">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate>
+                                                                            <Border Background="{StaticResource NoteBgBrush}" BorderBrush="{StaticResource NoteBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="8,4" Margin="0,2,0,2">
+                                                                                <StackPanel>
+                                                                                    <TextBlock Text="{Binding Prefix, StringFormat='📌 {0}:'}" FontWeight="Bold" FontSize="11.5" Foreground="{StaticResource NoteTextBrush}"/>
+                                                                                    <TextBlock Text="{Binding Content}" FontSize="11.5" Foreground="{StaticResource NoteTextBrush}" TextWrapping="Wrap" LineHeight="16" Margin="0,2,0,0"/>
+                                                                                </StackPanel>
+                                                                            </Border>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+
+                                                                <!-- Nested Part Explanations -->
+                                                                <ItemsControl ItemsSource="{Binding Explanations}" Visibility="{Binding HasExplanations, Converter={StaticResource BoolToVis}}" Margin="0,4,0,2">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate>
+                                                                            <Border Background="{StaticResource ExplanationBgBrush}" BorderBrush="{StaticResource ExplanationBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="8,4" Margin="0,2,0,2">
+                                                                                <StackPanel>
+                                                                                    <TextBlock Text="{Binding Prefix, StringFormat='ℹ️ {0}:'}" FontWeight="Bold" FontSize="11.5" Foreground="{StaticResource ExplanationTextBrush}"/>
+                                                                                    <TextBlock Text="{Binding Content}" FontSize="11.5" Foreground="{StaticResource ExplanationTextBrush}" TextWrapping="Wrap" LineHeight="16" Margin="0,2,0,0"/>
+                                                                                </StackPanel>
+                                                                            </Border>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+
+                                                                <!-- Nested Part Exceptions -->
+                                                                <ItemsControl ItemsSource="{Binding Exceptions}" Visibility="{Binding HasExceptions, Converter={StaticResource BoolToVis}}" Margin="0,4,0,2">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate>
+                                                                            <Border Background="{StaticResource ExceptionBgBrush}" BorderBrush="{StaticResource ExceptionBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="8,4" Margin="0,2,0,2">
+                                                                                <StackPanel>
+                                                                                    <TextBlock Text="{Binding Prefix, StringFormat='⚡ {0}:'}" FontWeight="Bold" FontSize="11.5" Foreground="{StaticResource ExceptionTextBrush}"/>
+                                                                                    <TextBlock Text="{Binding Content}" FontSize="11.5" Foreground="{StaticResource ExceptionTextBrush}" TextWrapping="Wrap" LineHeight="16" Margin="0,2,0,0"/>
+                                                                                </StackPanel>
+                                                                            </Border>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <!-- 3: Article-level Sanctions (for articles without individual parts) -->
+                                            <ItemsControl Grid.Row="3" ItemsSource="{Binding Sanctions}" Visibility="{Binding HasSanctions, Converter={StaticResource BoolToVis}}" Margin="0,4,0,2">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{StaticResource SanctionBgBrush}" BorderBrush="{StaticResource SanctionBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,2,0,2">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="⛔ Мера пресечения / Наказание: " FontWeight="Bold" FontSize="12" Foreground="{StaticResource SanctionTextBrush}"/>
+                                                                <TextBlock FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource SanctionTextBrush}" TextWrapping="Wrap"
+                                                                           converters:HighlightHelper.SourceText="{Binding}"
+                                                                           converters:HighlightHelper.HighlightQuery="{Binding SearchQuery, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <!-- 4: Notes (Amber / Yellow Callout) -->
+                                            <ItemsControl Grid.Row="4" ItemsSource="{Binding Notes}" Visibility="{Binding HasNotes, Converter={StaticResource BoolToVis}}" Margin="0,2,0,2">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{StaticResource NoteBgBrush}" BorderBrush="{StaticResource NoteBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,2,0,2">
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding Prefix, StringFormat='📌 {0}:'}" FontWeight="Bold" FontSize="12" Foreground="{StaticResource NoteTextBrush}"/>
+                                                                <TextBlock Text="{Binding Content}" FontSize="12" Foreground="{StaticResource NoteTextBrush}" TextWrapping="Wrap" LineHeight="17" Margin="0,2,0,0"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <!-- 5: Explanations (Blue Callout) -->
+                                            <ItemsControl Grid.Row="5" ItemsSource="{Binding Explanations}" Visibility="{Binding HasExplanations, Converter={StaticResource BoolToVis}}" Margin="0,2,0,2">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{StaticResource ExplanationBgBrush}" BorderBrush="{StaticResource ExplanationBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,2,0,2">
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding Prefix, StringFormat='ℹ️ {0}:'}" FontWeight="Bold" FontSize="12" Foreground="{StaticResource ExplanationTextBrush}"/>
+                                                                <TextBlock Text="{Binding Content}" FontSize="12" Foreground="{StaticResource ExplanationTextBrush}" TextWrapping="Wrap" LineHeight="17" Margin="0,2,0,0"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <!-- 6: Exceptions (Purple Callout) -->
+                                            <ItemsControl Grid.Row="6" ItemsSource="{Binding Exceptions}" Visibility="{Binding HasExceptions, Converter={StaticResource BoolToVis}}" Margin="0,2,0,2">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{StaticResource ExceptionBgBrush}" BorderBrush="{StaticResource ExceptionBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,2,0,2">
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding Prefix, StringFormat='⚡ {0}:'}" FontWeight="Bold" FontSize="12" Foreground="{StaticResource ExceptionTextBrush}"/>
+                                                                <TextBlock Text="{Binding Content}" FontSize="12" Foreground="{StaticResource ExceptionTextBrush}" TextWrapping="Wrap" LineHeight="17" Margin="0,2,0,0"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+
+                        <!-- Empty State when 0 results found -->
+                        <StackPanel x:Name="EmptyStatePanel" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                            <TextBlock Text="🔍" FontSize="36" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                            <TextBlock Text="По вашему запросу ничего не найдено" FontWeight="Bold" FontSize="15" Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Попробуйте изменить поисковый запрос или выбрать подраздел 'Все'" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- VIEW 2: AI Assistant Chat View -->
+                    <Grid x:Name="AiAssistantViewGrid" Visibility="Collapsed" Margin="14,10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/> <!-- Quick Question Chips -->
+                            <RowDefinition Height="*"/>    <!-- AI Chat Conversation Log -->
+                            <RowDefinition Height="Auto"/> <!-- AI Input Box -->
+                        </Grid.RowDefinitions>
+
+                        <!-- Preset Quick Question Chips -->
+                        <WrapPanel Grid.Row="0" Margin="0,0,0,10">
+                            <TextBlock Text="Быстрые вопросы: " Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                            <Button Content="Оружие без лицензии" Style="{StaticResource OutlineButton}" FontSize="11" Padding="8,4" Margin="0,0,6,4" Click="QuickPrompt_Click"/>
+                            <Button Content="Неприезд адвоката за 10 мин" Style="{StaticResource OutlineButton}" FontSize="11" Padding="8,4" Margin="0,0,6,4" Click="QuickPrompt_Click"/>
+                            <Button Content="Неподчинение требованию" Style="{StaticResource OutlineButton}" FontSize="11" Padding="8,4" Margin="0,0,6,4" Click="QuickPrompt_Click"/>
+                            <Button Content="Правила дронов для гос" Style="{StaticResource OutlineButton}" FontSize="11" Padding="8,4" Margin="0,0,6,4" Click="QuickPrompt_Click"/>
+                        </WrapPanel>
+
+                        <!-- Chat Output Area -->
+                        <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14">
+                            <ScrollViewer x:Name="AiChatScrollViewer" VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="AiChatMessagesPanel">
+                                    <!-- Welcome message -->
+                                    <Border Background="#161822" BorderBrush="#2A2E40" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                                        <StackPanel>
+                                            <TextBlock Text="🤖 Юридический ИИ-помощник гос. служащего (Gemini)" FontWeight="Bold" FontSize="13" Foreground="{StaticResource AccentLightBrush}"/>
+                                            <TextBlock Text="Задайте любой вопрос по законодательной базе (УК, ПК, АК, ДК, Конституция) или правилам сервера Memphis (ОПП, ПГС). ИИ найдет нужные статьи и составит план действий." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+
+                        <!-- Prompt Input Box & Submit -->
+                        <Grid Grid.Row="2" Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBox x:Name="AiQuestionTextBox" 
+                                     Style="{StaticResource SearchTextBox}"
+                                     Padding="12,10"
+                                     KeyDown="AiQuestionTextBox_KeyDown"/>
+                            
+                            <Button x:Name="AiSendButton" Grid.Column="1" 
+                                    Content="Спросить ИИ (Enter)" 
+                                    Style="{StaticResource ModernButton}" 
+                                    Margin="8,0,0,0" 
+                                    Click="AiSendButton_Click"/>
+                        </Grid>
+                    </Grid>
+
+                </Grid>
+
+                <!-- ROW 4: Status Footer & Copied Toast Banner -->
+                <Border Grid.Row="4" Background="#121319" CornerRadius="0,0,13,13" Padding="14,6" BorderBrush="#222636" BorderThickness="0,1,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Status text / Toast copied -->
+                        <TextBlock x:Name="StatusMessageText" Text="Готово к работе. Для скрытия/открытия оверлея нажмите горячую клавишу." FontSize="11" Foreground="{StaticResource TextMutedBrush}"/>
+
+                        <!-- Keyboard Hint -->
+                        <TextBlock Grid.Column="1" Text="ESC: Скрыть | Tab: Сменить раздел" FontSize="11" Foreground="{StaticResource TextMutedBrush}"/>
+                    </Grid>
+                </Border>
+
+            </Grid>
+        </Border>
+
+        <!-- 8-Direction Resizing Grips on the edges -->
+        <Rectangle Fill="Transparent" Cursor="SizeNWSE" HorizontalAlignment="Left" VerticalAlignment="Top" Width="10" Height="10" MouseLeftButtonDown="ResizeGrip_MouseLeftButtonDown" Tag="TopLeft"/>
+        <Rectangle Fill="Transparent" Cursor="SizeNESW" HorizontalAlignment="Right" VerticalAlignment="Top" Width="10" Height="10" MouseLeftButtonDown="ResizeGrip_MouseLeftButtonDown" Tag="TopRight"/>
+        <Rectangle Fill="Transparent" Cursor="SizeNESW" HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="10" Height="10" MouseLeftButtonDown="ResizeGrip_MouseLeftButtonDown" Tag="BottomLeft"/>
+        <Rectangle Fill="Transparent" Cursor="SizeNWSE" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="10" Height="10" MouseLeftButtonDown="ResizeGrip_MouseLeftButtonDown" Tag="BottomRight"/>
+        <Rectangle Fill="Transparent" Cursor="SizeNS" HorizontalAlignment="Stretch" VerticalAlignment="Top" Height="6" Margin="10,0,10,0" MouseLeftButtonDown="ResizeGrip_MouseLeftButtonDown" Tag="Top"/>
+        <Rectangle Fill="Transparent" Cursor="SizeNS" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Height="6" Margin="10,0,10,0" MouseLeftButtonDown="ResizeGrip_MouseLeftButtonDown" Tag="Bottom"/>
+        <Rectangle Fill="Transparent" Cursor="SizeWE" HorizontalAlignment="Left" VerticalAlignment="Stretch" Width="6" Margin="0,10,0,10" MouseLeftButtonDown="ResizeGrip_MouseLeftButtonDown" Tag="Left"/>
+        <Rectangle Fill="Transparent" Cursor="SizeWE" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="6" Margin="0,10,0,10" MouseLeftButtonDown="ResizeGrip_MouseLeftButtonDown" Tag="Right"/>
+    </Grid>
+</Window>

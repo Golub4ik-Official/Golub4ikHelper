@@ -1,0 +1,76 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Primary Palette -->
+    <Color x:Key="BgColor">#111217</Color>
+    <Color x:Key="BgOverlayColor">#161820</Color>
+    <Color x:Key="SurfaceColor">#1E212B</Color>
+    <Color x:Key="SurfaceAltColor">#252936</Color>
+    <Color x:Key="SurfaceBorderColor">#2D3242</Color>
+    <Color x:Key="SurfaceBorderHoverColor">#434A61</Color>
+
+    <Color x:Key="AccentColor">#6366F1</Color>
+    <Color x:Key="AccentHoverColor">#4F46E5</Color>
+    <Color x:Key="AccentLightColor">#818CF8</Color>
+    <Color x:Key="AccentGlowColor">#2A2855</Color>
+
+    <!-- Callout Colors -->
+    <!-- Red (Sanctions / Punishments) -->
+    <Color x:Key="SanctionBgColor">#2A171B</Color>
+    <Color x:Key="SanctionBorderColor">#5C252B</Color>
+    <Color x:Key="SanctionTextColor">#F87171</Color>
+
+    <!-- Amber (Notes) -->
+    <Color x:Key="NoteBgColor">#2A2214</Color>
+    <Color x:Key="NoteBorderColor">#5A421D</Color>
+    <Color x:Key="NoteTextColor">#FBBF24</Color>
+
+    <!-- Blue (Explanations) -->
+    <Color x:Key="ExplanationBgColor">#142432</Color>
+    <Color x:Key="ExplanationBorderColor">#1F4560</Color>
+    <Color x:Key="ExplanationTextColor">#38BDF8</Color>
+
+    <!-- Purple (Exceptions) -->
+    <Color x:Key="ExceptionBgColor">#241933</Color>
+    <Color x:Key="ExceptionBorderColor">#4D2B70</Color>
+    <Color x:Key="ExceptionTextColor">#C084FC</Color>
+
+    <!-- Text Colors -->
+    <Color x:Key="TextPrimaryColor">#F3F4F6</Color>
+    <Color x:Key="TextSecondaryColor">#9CA3AF</Color>
+    <Color x:Key="TextMutedColor">#6B7280</Color>
+
+    <!-- Brushes -->
+    <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}"/>
+    <SolidColorBrush x:Key="BgOverlayBrush" Color="{StaticResource BgOverlayColor}"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}"/>
+    <SolidColorBrush x:Key="SurfaceAltBrush" Color="{StaticResource SurfaceAltColor}"/>
+    <SolidColorBrush x:Key="SurfaceBorderBrush" Color="{StaticResource SurfaceBorderColor}"/>
+    <SolidColorBrush x:Key="SurfaceBorderHoverBrush" Color="{StaticResource SurfaceBorderHoverColor}"/>
+
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}"/>
+    <SolidColorBrush x:Key="AccentLightBrush" Color="{StaticResource AccentLightColor}"/>
+    <SolidColorBrush x:Key="AccentGlowBrush" Color="{StaticResource AccentGlowColor}"/>
+
+    <SolidColorBrush x:Key="SanctionBgBrush" Color="{StaticResource SanctionBgColor}"/>
+    <SolidColorBrush x:Key="SanctionBorderBrush" Color="{StaticResource SanctionBorderColor}"/>
+    <SolidColorBrush x:Key="SanctionTextBrush" Color="{StaticResource SanctionTextColor}"/>
+
+    <SolidColorBrush x:Key="NoteBgBrush" Color="{StaticResource NoteBgColor}"/>
+    <SolidColorBrush x:Key="NoteBorderBrush" Color="{StaticResource NoteBorderColor}"/>
+    <SolidColorBrush x:Key="NoteTextBrush" Color="{StaticResource NoteTextColor}"/>
+
+    <SolidColorBrush x:Key="ExplanationBgBrush" Color="{StaticResource ExplanationBgColor}"/>
+    <SolidColorBrush x:Key="ExplanationBorderBrush" Color="{StaticResource ExplanationBorderColor}"/>
+    <SolidColorBrush x:Key="ExplanationTextBrush" Color="{StaticResource ExplanationTextColor}"/>
+
+    <SolidColorBrush x:Key="ExceptionBgBrush" Color="{StaticResource ExceptionBgColor}"/>
+    <SolidColorBrush x:Key="ExceptionBorderBrush" Color="{StaticResource ExceptionBorderColor}"/>
+    <SolidColorBrush x:Key="ExceptionTextBrush" Color="{StaticResource ExceptionTextColor}"/>
+
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}"/>
+
+</ResourceDictionary>
