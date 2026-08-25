@@ -20,6 +20,7 @@ public class AppSettings
     public string GeminiRefreshToken { get; set; } = string.Empty;
     public DateTime GeminiTokenExpiry { get; set; } = DateTime.MinValue;
     public string GeminiUserEmail { get; set; } = string.Empty;
+    public string AssistantMode { get; set; } = "Default"; // "Default", "Advocate", "Prosecutor"
 
     public bool IsGeminiAuthenticated => !string.IsNullOrWhiteSpace(GeminiApiKey) ||
                                          !string.IsNullOrWhiteSpace(GeminiRefreshToken) || 

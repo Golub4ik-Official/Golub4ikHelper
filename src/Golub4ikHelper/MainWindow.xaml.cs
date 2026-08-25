@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private readonly SearchEngine _searchEngine;
     private readonly HotkeyService _hotkeyService;
     private readonly GeminiAssistantService _geminiService;
+    private readonly UserNotesService _userNotesService;
     private OverlayWindow? _overlayWindow;
 
     private bool _isRecordingHotkey;
@@ -31,6 +32,7 @@ public partial class MainWindow : Window
         _searchEngine = new SearchEngine();
         _hotkeyService = new HotkeyService();
         _geminiService = new GeminiAssistantService(new GeminiOAuthService(), _searchEngine);
+        _userNotesService = new UserNotesService();
 
         InitializeComponent();
         _isInitialized = true;
@@ -44,7 +46,7 @@ public partial class MainWindow : Window
         try
         {
             LoadServerData(_settings.SelectedServer);
-            _overlayWindow = new OverlayWindow(_settings, _dbService, _searchEngine, _geminiService);
+            _overlayWindow = new OverlayWindow(_settings, _dbService, _searchEngine, _geminiService, _userNotesService);
 
             _hotkeyService.Initialize(this);
             _hotkeyService.HotkeyPressed += OnHotkeyPressed;
@@ -69,6 +71,7 @@ public partial class MainWindow : Window
         bool loaded = _dbService.LoadServer(serverName);
         if (loaded)
         {
+            _userNotesService.ApplyUserDataToArticles(serverName, _dbService.Articles);
             _searchEngine.IndexArticles(_dbService.Articles);
             if (DatabaseStatsText != null)
             {
@@ -173,7 +176,8 @@ public partial class MainWindow : Window
         try
         {
             var tempSettings = new AppSettings { GeminiApiKey = key };
-            string answer = await _geminiService.AskQuestionAsync(tempSettings, "Какая статья за хранение оружия?", _dbService.Articles);
+            var response = await _geminiService.AskQuestionAsync(tempSettings, "Какая статья за хранение оружия?", _dbService.Articles);
+            string answer = response.AnswerText;
 
             if (answer.StartsWith("⚠️") || answer.StartsWith("❌"))
             {

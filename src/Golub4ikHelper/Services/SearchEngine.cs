@@ -33,6 +33,7 @@ public class SearchEngine
         public HashSet<string> TitleStems { get; set; } = new();
         public HashSet<string> BodyStems { get; set; } = new();
         public HashSet<string> SanctionStems { get; set; } = new();
+        public HashSet<string> UserNoteStems { get; set; } = new();
         public string FullNormalizedText { get; set; } = string.Empty;
     }
 
@@ -105,6 +106,15 @@ public class SearchEngine
                 }
             }
 
+            if (!string.IsNullOrWhiteSpace(art.UserNote))
+            {
+                foreach (var token in Tokenize(art.UserNote))
+                {
+                    var stem = RussianStemmer.Stem(token);
+                    if (!string.IsNullOrWhiteSpace(stem) && stem.Length >= 2) idx.UserNoteStems.Add(stem);
+                }
+            }
+
             _index[art.Id + "_" + art.Number + "_" + art.Subcategory] = idx;
         }
     }
@@ -120,10 +130,17 @@ public class SearchEngine
 
         if (!string.IsNullOrWhiteSpace(subcategory) && !string.Equals(subcategory, "Все", StringComparison.OrdinalIgnoreCase))
         {
-            candidates = candidates.Where(a => 
-                string.Equals(a.Subcategory, subcategory, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(a.Short, subcategory, StringComparison.OrdinalIgnoreCase)
-            );
+            if (subcategory.Contains("Закладки", StringComparison.OrdinalIgnoreCase))
+            {
+                candidates = candidates.Where(a => a.IsBookmarked);
+            }
+            else
+            {
+                candidates = candidates.Where(a => 
+                    string.Equals(a.Subcategory, subcategory, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(a.Short, subcategory, StringComparison.OrdinalIgnoreCase)
+                );
+            }
         }
 
         if (string.IsNullOrWhiteSpace(query))
@@ -233,6 +250,11 @@ public class SearchEngine
                 else if (idx.SanctionStems.Any(ss => MatchStem(ss, stem)))
                 {
                     score += 100;
+                }
+                else if (idx.UserNoteStems.Any(uns => MatchStem(uns, stem)))
+                {
+                    score += 600;
+                    matchedBodyTokens++;
                 }
             }
         }

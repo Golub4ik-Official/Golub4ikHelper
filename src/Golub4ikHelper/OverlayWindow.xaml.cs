@@ -32,6 +32,7 @@ public partial class OverlayWindow : Window
     private readonly DatabaseService _dbService;
     private readonly SearchEngine _searchEngine;
     private readonly GeminiAssistantService _geminiService;
+    private readonly UserNotesService _userNotesService;
 
     public static readonly DependencyProperty SearchQueryProperty =
         DependencyProperty.Register(
@@ -51,13 +52,14 @@ public partial class OverlayWindow : Window
     private DispatcherTimer? _statusTimer;
     private bool _isInitialized;
 
-    public OverlayWindow(AppSettings settings, DatabaseService dbService, SearchEngine searchEngine, GeminiAssistantService geminiService)
+    public OverlayWindow(AppSettings settings, DatabaseService dbService, SearchEngine searchEngine, GeminiAssistantService geminiService, UserNotesService? userNotesService = null)
     {
         // 1. Assign dependencies FIRST
         _settings = settings ?? new AppSettings();
         _dbService = dbService ?? new DatabaseService();
         _searchEngine = searchEngine ?? new SearchEngine();
         _geminiService = geminiService ?? new GeminiAssistantService(new GeminiOAuthService(), _searchEngine);
+        _userNotesService = userNotesService ?? new UserNotesService();
 
         // 2. Initialize XAML Component
         InitializeComponent();
@@ -70,9 +72,15 @@ public partial class OverlayWindow : Window
         if (_settings.OverlayTop >= 0) Top = _settings.OverlayTop;
         Opacity = (_settings.OverlayOpacity >= 0.2 && _settings.OverlayOpacity <= 1.0) ? _settings.OverlayOpacity : 0.96;
 
+        _userNotesService.UserDataChanged += (s, e) =>
+        {
+            RebuildSubcategoriesRibbon();
+        };
+
         UpdateServerBadge();
         UpdateHotkeyBadge();
         RebuildSubcategoriesRibbon();
+        InitAssistantModeUI();
         PerformSearch();
 
         KeyDown += OverlayWindow_KeyDown;
@@ -211,18 +219,42 @@ public partial class OverlayWindow : Window
         if (SubcategoriesPanel == null || _dbService == null) return;
 
         SubcategoriesPanel.Children.Clear();
-        var subcategories = _dbService.GetSubcategories(_currentCategory);
+        var rawSubcategories = _dbService.GetSubcategories(_currentCategory);
+        var subcategoriesList = new List<string>();
 
-        _currentSubcategory = "Все";
-
-        foreach (var sub in subcategories)
+        foreach (var s in rawSubcategories)
         {
-            int count = _dbService.Articles.Count(a => 
-                string.Equals(a.Category, _currentCategory, StringComparison.OrdinalIgnoreCase) &&
-                (string.Equals(sub, "Все", StringComparison.OrdinalIgnoreCase) || 
-                 string.Equals(a.Subcategory, sub, StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(a.Short, sub, StringComparison.OrdinalIgnoreCase))
-            );
+            subcategoriesList.Add(s);
+            if (string.Equals(s, "Все", StringComparison.OrdinalIgnoreCase))
+            {
+                subcategoriesList.Add("⭐ Закладки");
+            }
+        }
+
+        if (!subcategoriesList.Contains("⭐ Закладки"))
+        {
+            subcategoriesList.Insert(Math.Min(1, subcategoriesList.Count), "⭐ Закладки");
+        }
+
+        foreach (var sub in subcategoriesList)
+        {
+            int count = 0;
+            if (string.Equals(sub, "Все", StringComparison.OrdinalIgnoreCase))
+            {
+                count = _dbService.Articles.Count(a => string.Equals(a.Category, _currentCategory, StringComparison.OrdinalIgnoreCase));
+            }
+            else if (sub.Contains("Закладки", StringComparison.OrdinalIgnoreCase))
+            {
+                count = _dbService.Articles.Count(a => string.Equals(a.Category, _currentCategory, StringComparison.OrdinalIgnoreCase) && a.IsBookmarked);
+            }
+            else
+            {
+                count = _dbService.Articles.Count(a => 
+                    string.Equals(a.Category, _currentCategory, StringComparison.OrdinalIgnoreCase) &&
+                    (string.Equals(a.Subcategory, sub, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(a.Short, sub, StringComparison.OrdinalIgnoreCase))
+                );
+            }
 
             var rb = new RadioButton
             {
@@ -430,6 +462,111 @@ public partial class OverlayWindow : Window
         _statusTimer.Start();
     }
 
+    private void BookmarkToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is Article art)
+        {
+            bool isBookmarked = _userNotesService.ToggleBookmark(_settings.SelectedServer, art.Id);
+            art.IsBookmarked = isBookmarked;
+            ShowToast(isBookmarked ? $"⭐ Добавлено в закладки: {art.Number} [{art.Subcategory}]" : $"☆ Удалено из закладок: {art.Number} [{art.Subcategory}]");
+            RebuildSubcategoriesRibbon();
+            if (_currentSubcategory.Contains("Закладки", StringComparison.OrdinalIgnoreCase))
+            {
+                PerformSearch();
+            }
+        }
+    }
+
+    private void ToggleEditNote_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is Article art)
+        {
+            art.IsEditingNote = !art.IsEditingNote;
+            art.TempNoteText = art.UserNote;
+        }
+    }
+
+    private void EditNote_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is Article art)
+        {
+            art.IsEditingNote = true;
+            art.TempNoteText = art.UserNote;
+        }
+    }
+
+    private void SaveNote_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is Article art)
+        {
+            art.UserNote = art.TempNoteText?.Trim() ?? string.Empty;
+            art.IsEditingNote = false;
+            _userNotesService.SaveNote(_settings.SelectedServer, art.Id, art.UserNote);
+            _searchEngine.IndexArticles(_dbService.Articles);
+            ShowToast($"📝 Заметка сохранена для статьи {art.Number}");
+        }
+    }
+
+    private void CancelNote_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is Article art)
+        {
+            art.IsEditingNote = false;
+            art.TempNoteText = art.UserNote;
+        }
+    }
+
+    private void DeleteNote_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is Article art)
+        {
+            art.UserNote = string.Empty;
+            art.TempNoteText = string.Empty;
+            art.IsEditingNote = false;
+            _userNotesService.DeleteNote(_settings.SelectedServer, art.Id);
+            _searchEngine.IndexArticles(_dbService.Articles);
+            ShowToast($"🗑️ Заметка удалена для статьи {art.Number}");
+        }
+    }
+
+    public void NavigateToArticle(Article article)
+    {
+        if (article == null) return;
+
+        if (string.Equals(article.Category, "Правила", StringComparison.OrdinalIgnoreCase))
+        {
+            if (TabRules != null) TabRules.IsChecked = true;
+            _currentCategory = "Правила";
+        }
+        else
+        {
+            if (TabLaws != null) TabLaws.IsChecked = true;
+            _currentCategory = "Законодательная база";
+        }
+
+        ShowArticlesView();
+        _currentSubcategory = "Все";
+        RebuildSubcategoriesRibbon();
+
+        if (SearchTextBox != null)
+        {
+            SearchTextBox.Text = article.Number;
+        }
+
+        PerformSearch();
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            if (ArticlesListView != null)
+            {
+                ArticlesListView.SelectedItem = article;
+                ArticlesListView.ScrollIntoView(article);
+            }
+        }));
+
+        ShowToast($"📍 Переход к статье: {article.Number} [{article.Subcategory}]");
+    }
+
     private async void AiSendButton_Click(object sender, RoutedEventArgs e)
     {
         if (AiQuestionTextBox == null || AiSendButton == null || AiChatMessagesPanel == null) return;
@@ -479,9 +616,50 @@ public partial class OverlayWindow : Window
 
         AiChatScrollViewer?.ScrollToEnd();
 
-        string answer = await _geminiService.AskQuestionAsync(_settings, question, _dbService.Articles);
-        MarkdownFormatter.RenderMarkdownToTextBlock(answer, aiAnswerTextBlock);
+        string mode = _settings.AssistantMode ?? "Default";
+        var aiResponse = await _geminiService.AskQuestionAsync(_settings, question, _dbService.Articles, mode);
+        MarkdownFormatter.RenderMarkdownToTextBlock(aiResponse.AnswerText, aiAnswerTextBlock);
         aiAnswerTextBlock.Foreground = (Brush)FindResource("TextPrimaryBrush");
+
+        // Add Interactive Article Reference Chips
+        if (aiResponse.ReferencedArticles != null && aiResponse.ReferencedArticles.Count > 0)
+        {
+            var refContainer = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+            refContainer.Children.Add(new TextBlock
+            {
+                Text = "📌 Упомянутые статьи (нажмите для перехода):",
+                FontWeight = FontWeights.Bold,
+                FontSize = 11.5,
+                Foreground = (Brush)FindResource("AccentLightBrush"),
+                Margin = new Thickness(0, 0, 0, 6)
+            });
+
+            var chipsWrap = new WrapPanel();
+            foreach (var art in aiResponse.ReferencedArticles)
+            {
+                string titleSnippet = art.Title.Length > 28 ? art.Title.Substring(0, 25) + "..." : art.Title;
+                var chipBtn = new Button
+                {
+                    Content = $"⚖️ [{art.Subcategory}] {art.Number} — {titleSnippet}",
+                    Style = (Style)FindResource("OutlineButton"),
+                    FontSize = 11,
+                    Padding = new Thickness(8, 4, 8, 4),
+                    Margin = new Thickness(0, 0, 6, 6),
+                    Tag = art,
+                    ToolTip = $"Перейти к полному тексту статьи {art.Number} [{art.Subcategory}] в оверлее"
+                };
+                chipBtn.Click += (s, ev) =>
+                {
+                    if (s is Button b && b.Tag is Article targetArt)
+                    {
+                        NavigateToArticle(targetArt);
+                    }
+                };
+                chipsWrap.Children.Add(chipBtn);
+            }
+            refContainer.Children.Add(chipsWrap);
+            aiMsgStack.Children.Add(refContainer);
+        }
 
         // Add Quick Copy Button for in-game chat
         var copyBtn = new Button
@@ -495,7 +673,7 @@ public partial class OverlayWindow : Window
         };
         copyBtn.Click += (s, ev) =>
         {
-            string cleanText = MarkdownFormatter.StripMarkdownForGameChat(answer);
+            string cleanText = MarkdownFormatter.StripMarkdownForGameChat(aiResponse.AnswerText);
             Clipboard.SetText(cleanText);
             ShowToast(" Ответ ИИ скопирован в буфер (без символов разметки)");
         };
@@ -503,6 +681,109 @@ public partial class OverlayWindow : Window
 
         AiSendButton.IsEnabled = true;
         AiChatScrollViewer?.ScrollToEnd();
+    }
+
+    private void InitAssistantModeUI()
+    {
+        string mode = _settings.AssistantMode ?? "Default";
+        if (string.Equals(mode, "Advocate", StringComparison.OrdinalIgnoreCase))
+        {
+            if (AiModeAdvocateRadio != null) AiModeAdvocateRadio.IsChecked = true;
+        }
+        else if (string.Equals(mode, "Prosecutor", StringComparison.OrdinalIgnoreCase))
+        {
+            if (AiModeProsecutorRadio != null) AiModeProsecutorRadio.IsChecked = true;
+        }
+        else
+        {
+            if (AiModeDefaultRadio != null) AiModeDefaultRadio.IsChecked = true;
+        }
+
+        UpdateAssistantModeUI(mode);
+    }
+
+    private void AiModeRadio_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        if (sender is RadioButton rb && rb.Tag is string mode)
+        {
+            _settings.AssistantMode = mode;
+            _settings.Save();
+            UpdateAssistantModeUI(mode);
+        }
+    }
+
+    private void UpdateAssistantModeUI(string mode)
+    {
+        if (QuickPromptsWrapPanel == null) return;
+
+        QuickPromptsWrapPanel.Children.Clear();
+        QuickPromptsWrapPanel.Children.Add(new TextBlock
+        {
+            Text = "Быстрые вопросы: ",
+            Foreground = (Brush)FindResource("TextSecondaryBrush"),
+            FontSize = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 6, 4)
+        });
+
+        List<string> prompts;
+        if (string.Equals(mode, "Advocate", StringComparison.OrdinalIgnoreCase))
+        {
+            if (AiWelcomeTitleText != null) AiWelcomeTitleText.Text = "💼 ИИ-Адвокат (Коллегия адвокатов San-Andreas)";
+            if (AiWelcomeDescText != null) AiWelcomeDescText.Text = "Специализированный режим защиты подзащитного: выявление нарушений силовиков, основания для освобождения по ст. 20 ПК, запрос видеофиксации (ст. 23 ПК, ст. 4 ЗОА), правила конфиденциальной беседы и составление мотивированного заключения (ст. 5 ЗОА).";
+            prompts = new List<string>
+            {
+                "Основания для освобождения (ст. 20 ПК)",
+                "Запрос видеофиксации (ст. 23 ПК, ст. 4 ЗОА)",
+                "Правила конфиденциальной беседы (до 10 мин)",
+                "Мотивированное заключение (ст. 5 ЗОА)",
+                "Адвокатский запрос (ст. 9 ЗОА)",
+                "Выход под залог в КПЗ"
+            };
+        }
+        else if (string.Equals(mode, "Prosecutor", StringComparison.OrdinalIgnoreCase))
+        {
+            if (AiWelcomeTitleText != null) AiWelcomeTitleText.Text = "⚖️ ИИ-Прокурор (Офис Генерального прокурора San-Andreas)";
+            if (AiWelcomeDescText != null) AiWelcomeDescText.Text = "Специализированный режим прокурорского надзора: разрешение задержаний гос. служащих (ст. 19 ПК), немедленное освобождение постановлением (ст. 10 ЗОГП), акты реагирования (протест, представление, предостережение) и выдача ордеров.";
+            prompts = new List<string>
+            {
+                "Задержание гос. служащего (ст. 19 ПК)",
+                "Освобождение постановлением (ст. 10 ЗОГП)",
+                "Акты реагирования: протест и представление",
+                "Порядок выдачи ордера (ст. 10 ЗОГП, ст. 4 ПК)",
+                "Прокурорский запрос (ст. 14 ЗОГП)",
+                "Проверка законности следствия"
+            };
+        }
+        else
+        {
+            if (AiWelcomeTitleText != null) AiWelcomeTitleText.Text = "👮 Юридический ИИ-помощник гос. служащего (Gemini)";
+            if (AiWelcomeDescText != null) AiWelcomeDescText.Text = "Стандартный режим для сотрудников правоохранительных органов (LSPD, FIB, LSCSD, GOV, SANG, EMS): квалификация преступлений, стадии задержания (ст. 16, 17 ПК), Миранда, изъятие нелегала и правила сервера.";
+            prompts = new List<string>
+            {
+                "Оружие без лицензии (12.8 УК)",
+                "Порядок задержания ст. 17 ПК",
+                "Неприезд адвоката за 10 мин",
+                "Неподчинение требованию",
+                "Правило Миранды",
+                "Стадии применения силы"
+            };
+        }
+
+        foreach (var prompt in prompts)
+        {
+            var btn = new Button
+            {
+                Content = prompt,
+                Style = (Style)FindResource("OutlineButton"),
+                FontSize = 11,
+                Padding = new Thickness(8, 4, 8, 4),
+                Margin = new Thickness(0, 0, 6, 4)
+            };
+            btn.Click += QuickPrompt_Click;
+            QuickPromptsWrapPanel.Children.Add(btn);
+        }
     }
 
     private void AiQuestionTextBox_KeyDown(object sender, KeyEventArgs e)

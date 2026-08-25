@@ -1,10 +1,24 @@
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 
 namespace Golub4ikHelper.Models;
 
-public class Article
+public class Article : INotifyPropertyChanged
 {
+    private bool _isBookmarked;
+    private string _userNote = string.Empty;
+    private bool _isEditingNote;
+    private string _tempNoteText = string.Empty;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
 
@@ -52,6 +66,66 @@ public class Article
 
     [JsonPropertyName("url")]
     public string Url { get; set; } = string.Empty;
+
+    [JsonIgnore]
+    public bool IsBookmarked
+    {
+        get => _isBookmarked;
+        set
+        {
+            if (_isBookmarked != value)
+            {
+                _isBookmarked = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    [JsonIgnore]
+    public string UserNote
+    {
+        get => _userNote;
+        set
+        {
+            if (_userNote != value)
+            {
+                _userNote = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasUserNote));
+            }
+        }
+    }
+
+    [JsonIgnore]
+    public bool HasUserNote => !string.IsNullOrWhiteSpace(_userNote);
+
+    [JsonIgnore]
+    public bool IsEditingNote
+    {
+        get => _isEditingNote;
+        set
+        {
+            if (_isEditingNote != value)
+            {
+                _isEditingNote = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    [JsonIgnore]
+    public string TempNoteText
+    {
+        get => _tempNoteText;
+        set
+        {
+            if (_tempNoteText != value)
+            {
+                _tempNoteText = value;
+                OnPropertyChanged();
+            }
+        }
+    }
 
     [JsonIgnore]
     public bool HasSanctions => Sanctions != null && Sanctions.Count > 0;

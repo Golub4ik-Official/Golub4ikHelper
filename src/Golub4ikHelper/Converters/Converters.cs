@@ -72,3 +72,32 @@ public class StringEqualsToBoolConverter : IValueConverter
         return Binding.DoNothing;
     }
 }
+
+public class BookmarkIconConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        bool isBookmarked = value is bool b && b;
+        return isBookmarked ? "⭐" : "☆";
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}
+
+public class BookmarkTextConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        bool isBookmarked = value is bool b && b;
+        return isBookmarked ? "⭐ В закладках" : "☆ Закладка";
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}
+
